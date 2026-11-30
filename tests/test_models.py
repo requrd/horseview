@@ -97,13 +97,11 @@ def test_load_kaisai_with_nested_relations():
     kaisai = build(KaisaiData, kaisaikey="kaisai1", ymd=20220105)
     race = build(BangumiData, racekey="race1", kaisaikey="kaisai1", ymd=20220105)
     horse = build(RacehorseData, racehorsekey="horse1", racekey="race1")
+    seisekirace = build(SeisekiRaceData, racekey="race1")
     result = build(
-        SeisekiData,
-        racehorsekey="horse1",
-        order_of_arrival=4,
-        seisekirace=build(SeisekiRaceData, racekey="race1"),
+        SeisekiData, racehorsekey="horse1", racekey="race1", order_of_arrival=4
     )
-    db.session.add_all([kaisai, race, horse, result])
+    db.session.add_all([kaisai, race, horse, seisekirace, result])
     db.session.commit()
     db.session.expunge_all()
 
@@ -115,6 +113,26 @@ def test_load_kaisai_with_nested_relations():
     racehorse = loaded.races[0].racehorses[0]
     assert racehorse.result.order_of_arrival == 4
     assert racehorse.bangumi.kaisai.kaisaikey == "kaisai1"
+
+
+@pytest.mark.usefixtures("app")
+def test_seiseki_keeps_racekey_from_values():
+    """列の値だけで作った成績は、保存してもracekeyを保つ(成績レースの関係で上書きしない)."""
+    db.session.add_all(
+        [
+            build(KaisaiData, kaisaikey="kaisai1", ymd=20260104),
+            build(BangumiData, racekey="race1", kaisaikey="kaisai1", ymd=20260104),
+            build(RacehorseData, racehorsekey="horse1", racekey="race1"),
+            build(SeisekiRaceData, racekey="race1"),
+            build(SeisekiData, racehorsekey="horse1", racekey="race1"),
+        ]
+    )
+    db.session.commit()
+    db.session.expunge_all()
+
+    seiseki = db.session.get(SeisekiData, "horse1")
+    assert seiseki.racekey == "race1"
+    assert seiseki.seisekirace.racekey == "race1"
 
 
 @pytest.mark.usefixtures("app")
@@ -148,12 +166,8 @@ def test_decimal_columns_keep_fraction():
             build(KaisaiData, kaisaikey="kaisai1", ymd=20220105, turf_length=12.5),
             build(BangumiData, racekey="race1", kaisaikey="kaisai1", ymd=20220105),
             build(RacehorseData, racehorsekey="horse1", racekey="race1"),
-            build(
-                SeisekiData,
-                racehorsekey="horse1",
-                this_money=55.5,
-                seisekirace=build(SeisekiRaceData, racekey="race1"),
-            ),
+            build(SeisekiRaceData, racekey="race1"),
+            build(SeisekiData, racehorsekey="horse1", racekey="race1", this_money=55.5),
         ]
     )
     db.session.commit()

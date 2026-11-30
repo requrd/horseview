@@ -109,6 +109,8 @@ class SeisekiData(Model):
     horse_pace_flow: Mapped[int] = mapped_column()
     corner4_course_position: Mapped[int] = mapped_column()
 
+    # 初期化の引数にしない。引数にすると、指定しなかったときにNoneが入り、
+    # flushで多対一の同期がracekeyをNULLで上書きする(ファイルから読んだracekeyが消える)
     seisekirace: Mapped[Optional["SeisekiRaceData"]] = relationship(
-        "SeisekiRaceData", uselist=False, backref=backref("seiseki"), default=None
+        "SeisekiRaceData", uselist=False, backref=backref("seiseki"), init=False
     )
